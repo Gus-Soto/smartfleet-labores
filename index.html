@@ -320,68 +320,9 @@
     const BASE = 'https://airtable.com/appAAXTzqCsQh7aYr/';
     const DATA_URL = 'https://gus-n8n-n8n.wzzhl1.easypanel.host/webhook/smartfleet-data';
     const SAVE_URL = 'https://gus-n8n-n8n.wzzhl1.easypanel.host/webhook/smartfleet-reassign';
-    // Detalle del equipo en la interfaz Equipos › Galería de Equipos (mismo formato ?detail= del dashboard de combustible).
-    const EQUIPO_LINK = { page: 'pagZfGBM7q9iCc9ar', detail: 'pag0nuu6KhCEZveEc' };
-    const POLL_MS = 60000;
-    // El webhook de guardado responde antes de escribir en Airtable, así que el cambio se da por bueno
-    // solo cuando la consulta en vivo lo devuelve. Si no aparece en este plazo, se avisa y se revierte.
-    const CONFIRM_MS = 30000;
-    const SIN_LABOR = 'sin_labor';
-
-    // Paleta institucional de labores alineada con tokens de Control de Combustible.
-    const LABORES = [
-      { id: 'recvrSE86WZmgBXZl', nombre: 'Cosecha', colorVar: 'var(--lab-cosecha)' },
-      { id: 'recrihBeLsL5mFplL', nombre: 'Preparación', colorVar: 'var(--lab-prep)' },
-      { id: 'recI35SPIrUynpSYm', nombre: 'Aplicaciones', colorVar: 'var(--lab-aplic)' },
-      { id: 'recMH3MK24nQpHnSL', nombre: 'Transporte', colorVar: 'var(--lab-trans)' },
-      { id: 'recnhBNyQvnrKFHuy', nombre: 'Semilla', colorVar: 'var(--lab-semilla)' },
-      { id: 'recqtPRXXIpsjRNh2', nombre: 'Tanquetero', colorVar: 'var(--lab-tanq)' },
-      { id: 'rechuILWIfByvwJaE', nombre: 'Taller', colorVar: 'var(--lab-taller)' },
-      { id: 'rec9vnSFdFXTLRMwB', nombre: 'Bodega', colorVar: 'var(--lab-bodega)' }
-    ];
-    const LABOR_BY_ID = new Map(LABORES.map(l => [l.id, l]));
-
-    const TYPE_ORDER = ['Tractor Agricola', 'Tractor Oruga', 'Excavadora', 'Mini Excavadora', 'RetroExcavador',
-      'Camión', 'PickUp', 'Montacarga', 'Motocicleta', 'Cosechadora', 'Carreta'];
-
-    const S = {
-      equipos: [],
-      source: null,          // 'live' | 'snapshot'
-      liveAt: null,          // última consulta en vivo exitosa
-      lastError: null,
-      sig: '',
-      f: { q: '', finca: '', tipo: '', disp: '' },
-      collapsed: new Set(),  // `${laborId}|${tipo}`
-      pending: new Map(),    // equipoId -> cambio enviado sin confirmar
-      dragId: null,
-      renderQueued: false,
-      fetching: false,
-      refetch: false,
-      modalId: null
-    };
-
-    const $ = id => document.getElementById(id);
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const fmt = (n, d = 0) => (n == null || !isFinite(n)) ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const pct = (a, b) => b ? fmt(a / b * 100, 1) + '%' : '—';
-    const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const byCode = (a, b) => String(a.codigo).localeCompare(String(b.codigo), 'es', { numeric: true });
-    const hora = d => d.toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Costa_Rica' });
-    const fechaHora = d => d.toLocaleString('es-CR', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Costa_Rica' });
-
-    const laborKey = eq => eq.laborId || SIN_LABOR;
-    const laborName = id => id === SIN_LABOR ? 'Sin labor' : (LABOR_BY_ID.get(id)?.nombre || 'Labor no reconocida');
-    const unidad = eq => /^k/i.test(eq.medidor || '') ? 'km' : 'h';
-    const horoTxt = (eq, d = 0) => eq.horometro > 0 ? `${fmt(eq.horometro, d)} ${unidad(eq)}` : 'Sin lectura';
-    function dispPill(v) {
-      if (v === 'Disponible') return '<span class="pill good"><span class="dot"></span>Disponible</span>';
-      if (v === 'No Disponible') return '<span class="pill warn"><span class="dot"></span>No disponible</span>';
-      return `<span class="pill neutral"><span class="dot"></span>${esc(v || 'Sin dato')}</span>`;
-    }
-
+    // Ficha del equipo en Equipos › Gestión de Equipos (el prefijo YxKh5 es del elemento de esa página).
     function detailUrl(recId) {
-      const payload = btoa(JSON.stringify({ pageId: EQUIPO_LINK.detail, rowId: recId, showComments: false, queryOriginHint: null }));
-      return `${BASE}${EQUIPO_LINK.page}?detail=${encodeURIComponent(payload)}`;
+      return `${BASE}pagYIyvmxlYK3E9i5?YxKh5%3Aequipo=${encodeURIComponent(recId)}`;
     }
 
     function fincas() {
