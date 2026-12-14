@@ -320,8 +320,7 @@
     const BASE = 'https://airtable.com/appAAXTzqCsQh7aYr/';
     const DATA_URL = 'https://gus-n8n-n8n.wzzhl1.easypanel.host/webhook/smartfleet-data';
     const SAVE_URL = 'https://gus-n8n-n8n.wzzhl1.easypanel.host/webhook/smartfleet-reassign';
-    // Detalle del equipo en la interfaz Equipos › Galería de Equipos (mismo formato ?detail= del dashboard de combustible).
-    const EQUIPO_LINK = { page: 'pagZfGBM7q9iCc9ar', detail: 'pag0nuu6KhCEZveEc' };
+    // Ficha del equipo en Equipos › Gestión de Equipos (el prefijo YxKh5 es del elemento de esa página).
     const POLL_MS = 60000;
     // El webhook de guardado responde antes de escribir en Airtable, así que el cambio se da por bueno
     // solo cuando la consulta en vivo lo devuelve. Si no aparece en este plazo, se avisa y se revierte.
@@ -380,8 +379,7 @@
     }
 
     function detailUrl(recId) {
-      const payload = btoa(JSON.stringify({ pageId: EQUIPO_LINK.detail, rowId: recId, showComments: false, queryOriginHint: null }));
-      return `${BASE}${EQUIPO_LINK.page}?detail=${encodeURIComponent(payload)}`;
+      return `${BASE}pagYIyvmxlYK3E9i5?YxKh5%3Aequipo=${encodeURIComponent(recId)}`;
     }
 
     function fincas() {
