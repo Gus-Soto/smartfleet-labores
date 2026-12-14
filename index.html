@@ -359,6 +359,13 @@
       modalId: null
     };
 
+    // Gerentes de finca: la pantalla de Airtable agrega «?finca=…» con las fincas del usuario.
+    // Sin ese parámetro se ve todo. Es un filtro de pantalla, no una medida de seguridad.
+    // S.equipos conserva todos (para guardar, confirmar y trasladar); la vista usa visibles().
+    const FINCAS_PERMITIDAS = new URLSearchParams(window.location.search).getAll('finca');
+    const permitida = nombre => !FINCAS_PERMITIDAS.length || FINCAS_PERMITIDAS.includes(nombre);
+    const visibles = () => S.equipos.filter(e => permitida(e.fincaNombre));
+
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (n, d = 0) => (n == null || !isFinite(n)) ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -411,13 +418,13 @@
     function renderFilters() {
       const cnt = (skip, key) => {
         const m = new Map();
-        for (const e of S.equipos) if (matches(e, skip)) m.set(e[key], (m.get(e[key]) || 0) + 1);
+        for (const e of visibles()) if (matches(e, skip)) m.set(e[key], (m.get(e[key]) || 0) + 1);
         return m;
       };
       const cf = cnt('finca', 'fincaId');
-      fillSelect($('f-finca'), fincas().map(x => ({ v: x.id, t: `${x.nombre} (${cf.get(x.id) || 0})` })), 'Todas', S.f.finca);
+      fillSelect($('f-finca'), fincas().filter(x => permitida(x.nombre)).map(x => ({ v: x.id, t: `${x.nombre} (${cf.get(x.id) || 0})` })), 'Todas', S.f.finca);
       const ct = cnt('tipo', 'tipo');
-      const tipos = [...new Set(S.equipos.map(e => e.tipo))].sort((a, b) => (ct.get(b) || 0) - (ct.get(a) || 0) || a.localeCompare(b, 'es'));
+      const tipos = [...new Set(visibles().map(e => e.tipo))].sort((a, b) => (ct.get(b) || 0) - (ct.get(a) || 0) || a.localeCompare(b, 'es'));
       fillSelect($('f-tipo'), tipos.map(t => ({ v: t, t: `${t} (${ct.get(t) || 0})` })), 'Todos', S.f.tipo);
       document.querySelectorAll('#f-disp button').forEach(b => b.classList.toggle('on', b.dataset.v === S.f.disp));
       $('clear-btn').classList.toggle('hidden', !filtersOn());
@@ -430,7 +437,7 @@
       const nodisp = list.filter(e => e.disponibilidad === 'No Disponible').length;
       const otros = total - disp - nodisp;
       const sinLabor = list.filter(e => !e.laborId).length;
-      const scope = filtersOn() ? `de ${fmt(S.equipos.length)} activos (con filtros)` : 'activos en Airtable';
+      const scope = filtersOn() ? `de ${fmt(visibles().length)} activos (con filtros)` : 'activos en Airtable';
       $('k-total').textContent = fmt(total);
       $('k-total-sub').textContent = scope;
       $('k-disp').textContent = fmt(disp);
@@ -445,7 +452,7 @@
     function columns(list) {
       const cols = LABORES.map(l => ({ ...l }));
       // Labores que existan en Airtable pero no estén en el mapa del tablero: se muestran igual.
-      const extra = new Set(S.equipos.map(e => e.laborId).filter(id => id && !LABOR_BY_ID.has(id)));
+      const extra = new Set(visibles().map(e => e.laborId).filter(id => id && !LABOR_BY_ID.has(id)));
       for (const id of extra) cols.push({ id, nombre: 'Labor no reconocida', colorVar: 'var(--lab-sin)' });
       if (list.some(e => !e.laborId) || S.dragId) cols.push({ id: SIN_LABOR, nombre: 'Sin labor', colorVar: 'var(--lab-sin)', sin: true });
       return cols;
@@ -534,7 +541,7 @@
       const scrolls = {};
       board.querySelectorAll('.col').forEach(c => { scrolls[c.dataset.labor] = c.querySelector('.col-body').scrollTop; });
 
-      const list = S.equipos.filter(e => matches(e));
+      const list = visibles().filter(e => matches(e));
       const byLabor = new Map();
       for (const e of list) {
         const k = laborKey(e);
@@ -623,7 +630,7 @@
         S.lastError = null;
         const sig = signature(list);
         if (sig !== S.sig || settled) { S.sig = sig; S.equipos = list; render(); }
-        if (manual) toast(`${fmt(list.length)} equipos leídos de Airtable`, 'good');
+        if (manual) toast(`${fmt(visibles().length)} equipos leídos de Airtable`, 'good');
       } catch (err) {
         S.lastError = err.message || String(err);
         if (!S.source) {
@@ -735,7 +742,7 @@
       e.dataTransfer.effectAllowed = 'move';
       // Mostrar la columna "Sin labor" como destino mientras se arrastra.
       if (!board.querySelector('[data-labor="' + SIN_LABOR + '"]')) {
-        const list = S.equipos.filter(x => matches(x));
+        const list = visibles().filter(x => matches(x));
         board.insertAdjacentHTML('beforeend', columnHtml(columns(list).find(c => c.id === SIN_LABOR), []));
       }
     });
